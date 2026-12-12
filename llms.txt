@@ -1,0 +1,24 @@
+# n8n-nodes-sogni
+
+> Official n8n community node for Sogni AI: generate and edit images, videos, music/audio, LLM chat responses (with optional Sogni hosted creative tools), and durable multi-step creative workflows on the Sogni Supernet directly inside n8n.
+
+- Install (n8n Community Nodes): `n8n-nodes-sogni`
+- Repository: https://github.com/Sogni-AI/n8n-nodes-sogni
+- npm: https://www.npmjs.com/package/n8n-nodes-sogni
+
+## Documentation & Platform Indexes
+
+- [README](./README.md): Resources, operations, credential setup (API key or username/password), and example workflows.
+- [Sogni n8n Plugin Docs (Markdown)](https://docs.sogni.ai/more-superapps/n8n-plugin/index.md): Official setup guide on `docs.sogni.ai`.
+- [Sogni Documentation Index (docs.sogni.ai/llms.txt)](https://docs.sogni.ai/llms.txt): Full Markdown documentation index for APIs, MCP, SDKs, and models.
+- [Sogni Intelligence Client](https://github.com/Sogni-AI/sogni-intelligence-client): Underlying Node.js client and contracts library.
+- [Sogni Platform Overview (www.sogni.ai/llms.txt)](https://www.sogni.ai/llms.txt): Products, models, and SuperApps.
+
+## Node Resources
+
+- **Image**: Generate (with ControlNet & server-validated size presets) and Edit (multi-reference context images).
+- **Video**: Generate (text/image/sound/animate/v2v) and Estimate Cost.
+- **Audio**: Generate music/instrumentals (MiniMax Music 3, ACE-Step) and Estimate Cost.
+- **LLM**: Generate chat completions (optional custom tools or one-click Sogni hosted tools), Estimate Cost, and Get All models.
+- **Creative Workflow**: Start (from template ID or inline `steps[]` with optional wait-until-terminal), Get, List, Get Events, and Cancel.
+- **Model & Account**: Discover available models, most popular model, and check Spark/SOGNI balances.
