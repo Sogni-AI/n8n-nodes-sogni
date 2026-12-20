@@ -300,7 +300,7 @@ canvas in **Output**: 960 × 544 delivers 1920 × 1088 and 1344 × 768 delivers 
 | **Steps** | number | 20 | Inference steps (1-100) |
 | **Guidance** | number | 7.5 | Prompt adherence (0-30) |
 | **Shift** | number | model default | Optional motion intensity control |
-| **TeaCache Threshold** | number | model default | Optional T2V/I2V optimization control |
+| **TeaCache Threshold** | number | model default | No longer has an effect: TeaCache was disabled on the Sogni network in December 2026. Kept so saved workflows still run |
 | **Sampler** | string | model default | Optional sampler override |
 | **Scheduler** | string | model default | Optional scheduler override |
 | **Reference Image Property** | string | "" | Binary property for i2v/s2v/animate workflows |

@@ -1365,7 +1365,8 @@ export class Sogni implements INodeType {
                 name: 'teacacheThreshold',
                 type: 'number',
                 default: undefined as unknown as number,
-                description: 'Optional optimization threshold for supported T2V/I2V models (0.0-1.0)',
+                description:
+                  'No longer has an effect: TeaCache was disabled on the Sogni network in December 2026. Kept so saved workflows still run; values must still be 0.0-1.0.',
                 typeOptions: { minValue: 0, maxValue: 1, numberPrecision: 2 },
               },
               {
