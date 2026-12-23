@@ -44,7 +44,8 @@
             "outputFormat": "mp3"
           },
           "advanced": {
-            "tokenType": "spark"
+            "tokenType": "spark",
+            "timeout": 600000
           }
         }
       },

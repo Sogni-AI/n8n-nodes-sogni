@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Sogni LLM Describe Uploaded Image\n\nDrag an image into the form, submit it, and Sogni LLM will describe what it sees.\n\n### Setup\n1. Install `n8n-nodes-sogni`\n2. Add Sogni credentials\n3. Open the form URL from `Upload Image`\n4. Drag an image into the upload field and submit\n\n### Notes\n- This uses a Form Trigger file upload field\n- The workflow converts the uploaded image into a data URL for Sogni vision chat\n- The result is shown on the browser completion page",
+        "content": "## Sogni LLM Describe Uploaded Image\n\nDrag an image into the form, submit it, and Sogni LLM will describe what it sees.\n\n### Setup\n1. Install `n8n-nodes-sogni`\n2. Add Sogni credentials\n3. Open the form URL from `Upload Image`\n4. Drag an image into the upload field and submit\n\n### Notes\n- This uses a Form Trigger file upload field\n- The workflow converts the uploaded image into a data URL for Sogni vision chat\n- The result is shown on the browser completion page\n- Once the workflow is active, everyone who has the form link can use it, and each run uses your Sogni balance. Set **Authentication** in `Upload Image` if it is only for you",
         "height": 400,
         "width": 360,
         "color": 4

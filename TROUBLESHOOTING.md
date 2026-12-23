@@ -2,13 +2,15 @@
 
 ## Timeout Errors
 
-### Problem: "Operation timed out after 60000ms"
+### Problem: "Operation timed out after ...ms"
 
-If you're getting timeout errors when generating images, especially with the message "Operation timed out after 60000ms", this was caused by a bug in the alpha version of the Sogni SDK where `waitForCompletion()` would hang.
+The node stopped waiting, but the render continues. It finishes on Sogni and is charged, and the result appears under Recent Projects at https://app.sogni.ai. In nodes that were added with a release after 1.9.0, the error's description gives its project ID. Running the node again starts and charges a new render, and so does n8n's **Retry On Fail**.
 
-### Solution: Update to Latest Version
+For a slow model, a long video or several images at once, set a longer **Timeout (ms)** under *Advanced*. n8n's own execution timeout (see below) must be longer than that.
 
-This issue has been fixed in version 1.2.3 of n8n-nodes-sogni, which uses the fixed sogni-client-wrapper@1.2.1.
+### Every Image Times Out: Update to Latest Version
+
+Versions before 1.2.3 used an alpha version of the Sogni SDK whose `waitForCompletion()` could hang, with the message "Operation timed out after 60000ms". This is fixed since version 1.2.3 of n8n-nodes-sogni, which uses sogni-client-wrapper@1.2.1.
 
 ```bash
 npm install n8n-nodes-sogni@latest

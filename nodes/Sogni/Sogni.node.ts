@@ -12,6 +12,7 @@ import { randomUUID } from 'crypto';
 
 import {
   SogniClientWrapper,
+  SogniTimeoutError,
   ControlNetName,
   VideoControlNetName,
 } from '@sogni-ai/sogni-intelligence-client';
@@ -275,13 +276,25 @@ function parseJsonParameter<T>(raw: string, label: string): T {
   }
 }
 
+/**
+ * What to add to the error of a render that takes longer than the node waits. Sogni does not cancel such a
+ * render, so whoever built the workflow needs its project ID, and has to know that another try is another render.
+ */
+function renderTimeoutAdvice(error: unknown): string | undefined {
+  if (!(error instanceof SogniTimeoutError) || !error.projectId) return undefined;
+  return `The render continues and is charged when it finishes (project ${error.projectId}). The result appears under Recent Projects at https://app.sogni.ai. Running this node again, also through Retry On Fail, starts and charges a new render. For slow models, set a longer Timeout (ms) under Advanced.`;
+}
+
 export class Sogni implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'Sogni AI',
     name: 'sogni',
     icon: 'file:sogni.svg',
     group: ['transform'],
-    version: 1,
+    // 1.1: an empty Timeout means 20 minutes for video and audio on Fast too, and a timeout error says what
+    // happens to the render. n8n keeps the version of nodes that are already in a workflow, so those still
+    // wait 2 minutes and report the error as before.
+    version: [1, 1.1],
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description: 'Generate AI images, videos, and LLM responses using Sogni AI Supernet',
     defaults: {
@@ -917,8 +930,7 @@ export class Sogni implements INodeType {
           },
         ],
         default: 'fast',
-        description:
-          'Network type to use. If timeout is left empty, this will imply 120s (fast) or 1200s (relaxed) for video.',
+        description: 'Network type to use',
       },
 
       // ===== Video Cost Estimate Parameters =====
@@ -1586,7 +1598,8 @@ export class Sogni implements INodeType {
                 name: 'timeout',
                 type: 'number',
                 default: undefined,
-                description: 'Max wait time in milliseconds. Leave empty for network-based defaults.',
+                description:
+                  'Max wait time in milliseconds. Leave empty for 1,200,000 (20 minutes); on Fast, version 1 of this node waits 120,000 (2 minutes). A render that takes longer is not cancelled: it finishes and is charged.',
                 typeOptions: { minValue: 1000, maxValue: 3600000 },
               },
               {
@@ -1674,8 +1687,7 @@ export class Sogni implements INodeType {
           },
         ],
         default: 'fast',
-        description:
-          'Network type to use. If timeout is left empty, this will imply 120s (fast) or 1200s (relaxed) for audio.',
+        description: 'Network type to use',
       },
       {
         displayName: 'Duration (Seconds)',
@@ -1961,7 +1973,8 @@ export class Sogni implements INodeType {
                 name: 'timeout',
                 type: 'number',
                 default: undefined,
-                description: 'Max wait time in milliseconds. Leave empty for network-based defaults.',
+                description:
+                  'Max wait time in milliseconds. Leave empty for 1,200,000 (20 minutes); on Fast, version 1 of this node waits 120,000 (2 minutes). A render that takes longer is not cancelled: it finishes and is charged.',
                 typeOptions: { minValue: 1000, maxValue: 3600000 },
               },
             ],
@@ -2105,7 +2118,8 @@ export class Sogni implements INodeType {
             name: 'confirmCost',
             type: 'boolean',
             default: false,
-            description: 'Whether to require explicit cost confirmation server-side before running',
+            description:
+              'Whether you agree that this workflow spends from your balance. When off, a workflow that costs anything is refused. Without this field, the workflow runs.',
           },
           {
             displayName: 'Media References JSON',
@@ -3287,9 +3301,9 @@ export class Sogni implements INodeType {
             const resolvedTimeoutMs =
               typeof timeoutInput === 'number' && !Number.isNaN(timeoutInput)
                 ? timeoutInput
-                : videoNetwork === 'fast'
-                ? 120_000 // 2 minutes for fast video
-                : 1200_000; // 20 minutes for relaxed video
+                : videoNetwork === 'fast' && this.getNode().typeVersion < 1.1
+                ? 120_000 // 2 minutes for fast video in version 1
+                : 1200_000; // 20 minutes
 
             // Build video project config
             const videoProjectConfig: any = {
@@ -3755,7 +3769,7 @@ export class Sogni implements INodeType {
             const resolvedTimeoutMs =
               typeof explicitTimeout === 'number' && !Number.isNaN(explicitTimeout)
                 ? explicitTimeout
-                : audioNetwork === 'relaxed'
+                : audioNetwork === 'relaxed' || this.getNode().typeVersion >= 1.1
                   ? 1200000
                   : 120000;
 
@@ -4060,15 +4074,20 @@ export class Sogni implements INodeType {
             });
           }
         } catch (error) {
+          const advice = this.getNode().typeVersion >= 1.1 ? renderTimeoutAdvice(error) : undefined;
           if (this.continueOnFail()) {
             returnData.push({
               json: {
                 error: error instanceof Error ? error.message : 'Unknown error',
+                // n8n takes an item with any field besides `error` and `message` for a success.
+                ...(advice && { message: advice }),
               },
             });
             continue;
           }
-          throw error;
+          throw advice
+            ? new NodeOperationError(this.getNode(), error as Error, { itemIndex: i, description: advice })
+            : error;
         }
       }
 

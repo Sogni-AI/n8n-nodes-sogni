@@ -201,6 +201,8 @@ Generate a short rhyming witty poem about a named person with a Sogni LLM model 
 
 **Use Case**: AI writing automations, interactive lightweight creative content workflows
 
+**Sharing**: once the workflow is active, everyone who has the form link can use it, and each run uses your Sogni balance. Set **Authentication** in the form trigger if it is only for you.
+
 ---
 
 ### 13. Sogni LLM Describe Uploaded Image
@@ -218,6 +220,8 @@ Drag an image into an n8n form and have Sogni LLM describe it on n8n's built-in 
 - Returns the description in the browser after submission
 
 **Use Case**: Vision demos, image captioning flows, lightweight upload-and-describe experiences
+
+**Sharing**: once the workflow is active, everyone who has the form link can use it, and each run uses your Sogni balance. Set **Authentication** in the form trigger if it is only for you.
 
 ---
 

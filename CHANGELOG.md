@@ -6,6 +6,22 @@ The format is loosely [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) a
 project does not strictly follow Semantic Versioning yet (we land features under minor
 bumps and fixes under patch).
 
+## [Unreleased]
+
+### Changed
+
+- **Video and Audio → Timeout** — a node that you add from now on (version 1.1) waits up to 20
+  minutes on both networks if you leave this empty. Nodes that are already in a workflow keep
+  their 2 minutes on Fast, which is too short for many video models and longer songs: set a
+  timeout there.
+- **Timeout errors** of a node that you add from now on say that the render continues and is
+  charged, and give its project ID, in the error's description. With *On Error: Continue*, the item
+  has that text in a `message` field next to `error`. The error text itself is unchanged, and nodes
+  that are already in a workflow report the same error as before.
+- **Example 14** (music) sets a timeout of 10 minutes.
+- **Creative Workflow → Confirm Cost** — the help text now says what the switch does: on agrees to
+  the cost, off refuses a workflow that costs anything. What the node sends is unchanged.
+
 ## [1.9.0] — 2026-11-16
 
 ### Added

@@ -83,7 +83,8 @@ Tests in `test/node-validation.ts` validate:
 4. Test in n8n: Copy built files from `dist/` to `~/.n8n/custom/n8n-nodes-sogni/`
 
 ## Important Implementation Details
-- **Timeout**: Default 10 minutes (600000ms) for image generation
+- **Timeout**: Default 1 minute (fast) or 10 minutes (relaxed) for images, 20 minutes for video and audio (2 minutes on fast in node version 1, which existing workflows keep). A render that takes longer is not cancelled, so from version 1.1 on the error names its project
+- **Error items**: Use only `error` and `message`. n8n sends an item with any other field to the success output, and keeps only the error text of an item that has an `error` object
 - **Token Types**: Spark (relaxed, cheaper) vs SOGNI (fast, costlier)
 - **Batch Processing**: Supports multiple items in single execution
 - **WebSocket Cleanup**: Always disconnects client in finally block
