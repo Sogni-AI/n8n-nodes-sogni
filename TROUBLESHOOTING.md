@@ -4,7 +4,7 @@
 
 ### Problem: "Operation timed out after ...ms"
 
-The node stopped waiting, but the render continues. It finishes on Sogni and is charged. The error's description gives its project ID, and the result appears under Recent Projects at https://app.sogni.ai. Running the node again starts and charges a new render, and so does n8n's **Retry On Fail**.
+The node stopped waiting, but the render continues. It finishes on Sogni and is charged, and the result appears under Recent Projects at https://app.sogni.ai. In nodes that were added with a release after 1.9.0, the error's description gives its project ID. Running the node again starts and charges a new render, and so does n8n's **Retry On Fail**.
 
 For a slow model, a long video or several images at once, set a longer **Timeout (ms)** under *Advanced*. n8n's own execution timeout (see below) must be longer than that.
 

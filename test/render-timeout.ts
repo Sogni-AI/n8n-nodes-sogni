@@ -52,7 +52,7 @@ function stubSogni(waitForCompletion: () => Promise<string[]>) {
 async function runNode(
   parameters: IDataObject,
   continueOnFail: boolean,
-  typeVersion = 1,
+  typeVersion: number,
 ): Promise<INodeExecutionData[]> {
   const node = { id: '1', name: 'Sogni AI', type: 'sogni', typeVersion, position: [0, 0], parameters: {} };
   const context = {
@@ -95,19 +95,27 @@ const audio = {
 const MESSAGE = 'Operation timed out after 50ms';
 const ADVICE = `The render continues and is charged when it finishes (project ${PROJECT_ID}). The result appears under Recent Projects at https://app.sogni.ai. Running this node again, also through Retry On Fail, starts and charges a new render. For slow models, set a longer Timeout (ms) under Advanced.`;
 
+// n8n gives a new node the last version in the list. Nodes that are already in a workflow have version 1.
+const SAVED = 1;
+const NEW = ([] as number[]).concat(new Sogni().description.version).slice(-1)[0];
+
 async function main() {
   for (const parameters of [image, video, audio]) {
-    await test(`${parameters.resource}: a workflow that goes on after an error gets the project ID`, async () => {
+    await test(`${parameters.resource}: a workflow that goes on after an error gets the project ID from a new node`, async () => {
       stubSogni(() => new Promise(() => {}));
       // These two fields and nothing else: n8n sends an item with any other field to the success output,
       // and keeps only the error text of an item that has an `error` object.
-      assertEqual(await runNode(parameters, true), [{ json: { error: MESSAGE, message: ADVICE } }], 'items');
+      assertEqual(await runNode(parameters, true, NEW), [{ json: { error: MESSAGE, message: ADVICE } }], 'items');
+    });
+    await test(`${parameters.resource}: a saved workflow that goes on after an error gets the item it was built for`, async () => {
+      stubSogni(() => new Promise(() => {}));
+      assertEqual(await runNode(parameters, true, SAVED), [{ json: { error: MESSAGE } }], 'items');
     });
   }
 
-  await test('a workflow that stops at an error says where the render is and what another try costs', async () => {
+  await test('a new node that stops at an error says where the render is and what another try costs', async () => {
     stubSogni(() => new Promise(() => {}));
-    const error = await runNode(video, false).then(
+    const error = await runNode(video, false, NEW).then(
       () => undefined,
       (reason) => reason as NodeOperationError,
     );
@@ -115,11 +123,19 @@ async function main() {
     assertEqual([error?.message, error?.description], [MESSAGE, ADVICE], 'error');
   });
 
+  await test('a saved workflow that stops at an error stops with the error of the SDK', async () => {
+    stubSogni(() => new Promise(() => {}));
+    const error = await runNode(video, false, SAVED).catch((reason) => reason);
+    assertEqual([error.name, error.message, 'description' in error], ['SogniTimeoutError', MESSAGE, false], 'error');
+  });
+
   await test('a render that fails looks as before', async () => {
     stubSogni(() => Promise.reject(new Error('Insufficient funds')));
-    assertEqual(await runNode(video, true), [{ json: { error: 'Insufficient funds' } }], 'items');
-    const error = await runNode(video, false).catch((reason) => reason);
-    assertEqual([error.name, error.message], ['SogniProjectError', 'Insufficient funds'], 'error');
+    for (const version of [SAVED, NEW]) {
+      assertEqual(await runNode(video, true, version), [{ json: { error: 'Insufficient funds' } }], 'items');
+      const error = await runNode(video, false, version).catch((reason) => reason);
+      assertEqual([error.name, error.message], ['SogniProjectError', 'Insufficient funds'], 'error');
+    }
   });
 
   /** How long each kind of render may take: with an empty timeout on both networks, then with one of 90 seconds. */
@@ -147,13 +163,11 @@ async function main() {
   }
 
   await test('nodes that are already in a workflow wait as long as before', async () => {
-    assertEqual(await waits(1), [60000, 120000, 120000, 600000, 1200000, 1200000, 90000, 90000, 90000], 'timeouts');
+    assertEqual(await waits(SAVED), [60000, 120000, 120000, 600000, 1200000, 1200000, 90000, 90000, 90000], 'timeouts');
   });
 
   await test('new nodes wait long enough for slow videos and songs', async () => {
-    // n8n gives a new node the last version in the list.
-    const version = ([] as number[]).concat(new Sogni().description.version).slice(-1)[0];
-    assertEqual(await waits(version), [60000, 1200000, 1200000, 600000, 1200000, 1200000, 90000, 90000, 90000], 'timeouts');
+    assertEqual(await waits(NEW), [60000, 1200000, 1200000, 600000, 1200000, 1200000, 90000, 90000, 90000], 'timeouts');
   });
 
   console.log(`\n📊 ${testsPassed} passed, ${testsFailed} failed`);

@@ -291,8 +291,9 @@ export class Sogni implements INodeType {
     name: 'sogni',
     icon: 'file:sogni.svg',
     group: ['transform'],
-    // 1.1: an empty Timeout means 20 minutes for video and audio on Fast too. n8n keeps the version of
-    // nodes that are already in a workflow, so those still wait 2 minutes.
+    // 1.1: an empty Timeout means 20 minutes for video and audio on Fast too, and a timeout error says what
+    // happens to the render. n8n keeps the version of nodes that are already in a workflow, so those still
+    // wait 2 minutes and report the error as before.
     version: [1, 1.1],
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description: 'Generate AI images, videos, and LLM responses using Sogni AI Supernet',
@@ -4073,7 +4074,7 @@ export class Sogni implements INodeType {
             });
           }
         } catch (error) {
-          const advice = renderTimeoutAdvice(error);
+          const advice = this.getNode().typeVersion >= 1.1 ? renderTimeoutAdvice(error) : undefined;
           if (this.continueOnFail()) {
             returnData.push({
               json: {

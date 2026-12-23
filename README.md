@@ -532,10 +532,11 @@ If you leave **Timeout (ms)** empty, the node waits:
   them as version 1 in the node's Settings tab. Set a timeout there.
 
 A render that takes longer is not cancelled. It finishes on Sogni and is charged, and the result
-appears under Recent Projects at [app.sogni.ai](https://app.sogni.ai). The error's description gives
-its project ID, and with **On Error: Continue** the item has it in `message`. Running the node again
-starts and charges a new render. n8n's **Retry On Fail** does that too, so set a timeout that is long
-enough for your model before you turn it on.
+appears under Recent Projects at [app.sogni.ai](https://app.sogni.ai). In a node of version 1.1, the
+error's description gives its project ID, and with **On Error: Continue** the item has it in
+`message`. A node of version 1 gives only the error text. Running the node again starts and charges
+a new render. n8n's **Retry On Fail** does that too, so set a timeout that is long enough for your
+model before you turn it on.
 
 ### 7. Video Generation Tips
 
