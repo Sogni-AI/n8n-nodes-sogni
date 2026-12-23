@@ -2117,7 +2117,8 @@ export class Sogni implements INodeType {
             name: 'confirmCost',
             type: 'boolean',
             default: false,
-            description: 'Whether to require explicit cost confirmation server-side before running',
+            description:
+              'Whether you agree that this workflow spends from your balance. When off, a workflow that costs anything is refused. Without this field, the workflow runs.',
           },
           {
             displayName: 'Media References JSON',

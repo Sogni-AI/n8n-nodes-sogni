@@ -18,6 +18,8 @@ bumps and fixes under patch).
   the error's description. With *On Error: Continue*, the item has that text in a `message` field
   next to `error`. The error text itself is unchanged.
 - **Example 14** (music) sets a timeout of 10 minutes.
+- **Creative Workflow → Confirm Cost** — the help text now says what the switch does: on agrees to
+  the cost, off refuses a workflow that costs anything. What the node sends is unchanged.
 
 ## [1.9.0] — 2026-11-16
 
