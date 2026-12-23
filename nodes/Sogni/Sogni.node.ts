@@ -1316,7 +1316,7 @@ export class Sogni implements INodeType {
                 type: 'number',
                 default: 30,
                 description:
-                  'Number of frames in the video. LTX-2 uses 8n+1. MiniMax H3 Prism uses 124+17n, up to 362.',
+                  'Number of frames in the video. LTX-2 uses 8n+1. MiniMax H3 Singularity V3 uses 124+17n, up to 362.',
                 typeOptions: { minValue: 10, maxValue: 362 },
               },
               {
@@ -1602,7 +1602,7 @@ export class Sogni implements INodeType {
                 name: 'disableNSFWFilter',
                 type: 'boolean',
                 default: false,
-                description: 'Whether to disable the Sensitive Content Filter for a MiniMax H3 Prism request',
+                description: 'Whether to disable the Sensitive Content Filter for a MiniMax H3 Singularity V3 request',
               },
             ],
           },
@@ -3164,7 +3164,7 @@ export class Sogni implements INodeType {
             const prism = isMinimaxH3PrismModelId(videoModelId);
             const disableNSFWFilter = prism && videoAdvanced.disableNSFWFilter === true;
             if (prism && !disableNSFWFilter) {
-              throw new NodeOperationError(this.getNode(), 'MiniMax H3 Prism requires the Sensitive Content Filter to be off.', { itemIndex: i });
+              throw new NodeOperationError(this.getNode(), 'MiniMax H3 Singularity V3 requires the Sensitive Content Filter to be off.', { itemIndex: i });
             }
 
             // Extract video parameters
