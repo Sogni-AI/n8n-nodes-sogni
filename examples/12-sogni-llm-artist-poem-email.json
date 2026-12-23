@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Sogni LLM Person Poem Page\n\nGenerate a short rhyming witty poem about a named person with Sogni LLM and show it on the completion page.\n\n### Setup\n1. Install `n8n-nodes-sogni`\n2. Add Sogni credentials\n3. Open the form URL from `Ask For Person Name`\n4. Submit a person's name to run the workflow\n\n### Notes\n- This workflow picks the available chat model with the most workers\n- It asks for a person's name first, then uses that in the poem prompt\n- After submission, n8n shows the generated poem on the built-in n8n completion page\n- Update the prompt in `Select Chat Model + Prompt` if you want a different rhyme style",
+        "content": "## Sogni LLM Person Poem Page\n\nGenerate a short rhyming witty poem about a named person with Sogni LLM and show it on the completion page.\n\n### Setup\n1. Install `n8n-nodes-sogni`\n2. Add Sogni credentials\n3. Open the form URL from `Ask For Person Name`\n4. Submit a person's name to run the workflow\n\n### Notes\n- This workflow picks the available chat model with the most workers\n- It asks for a person's name first, then uses that in the poem prompt\n- After submission, n8n shows the generated poem on the built-in n8n completion page\n- Update the prompt in `Select Chat Model + Prompt` if you want a different rhyme style\n- Once the workflow is active, everyone who has the form link can use it, and each run uses your Sogni balance. Set **Authentication** in `Ask For Person Name` if it is only for you",
         "height": 420,
         "width": 360,
         "color": 5
