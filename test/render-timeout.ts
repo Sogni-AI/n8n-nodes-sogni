@@ -7,6 +7,7 @@
 import { EventEmitter } from 'events';
 import { IDataObject, IExecuteFunctions, INodeExecutionData, NodeOperationError } from 'n8n-workflow';
 import { SogniClient } from '@sogni-ai/sogni-client';
+import { SogniClientWrapper } from '@sogni-ai/sogni-intelligence-client';
 import { Sogni } from '../nodes/Sogni/Sogni.node';
 
 console.log('🧪 Starting render timeout tests...\n');
@@ -48,9 +49,12 @@ function stubSogni(waitForCompletion: () => Promise<string[]>) {
   });
 }
 
-const node = { id: '1', name: 'Sogni AI', type: 'sogni', typeVersion: 1, position: [0, 0], parameters: {} };
-
-async function runNode(parameters: IDataObject, continueOnFail: boolean): Promise<INodeExecutionData[]> {
+async function runNode(
+  parameters: IDataObject,
+  continueOnFail: boolean,
+  typeVersion = 1,
+): Promise<INodeExecutionData[]> {
+  const node = { id: '1', name: 'Sogni AI', type: 'sogni', typeVersion, position: [0, 0], parameters: {} };
   const context = {
     getInputData: () => [{ json: {} }],
     getCredentials: async () => ({ authType: 'apiKey', apiKey: 'offline' }),
@@ -116,6 +120,40 @@ async function main() {
     assertEqual(await runNode(video, true), [{ json: { error: 'Insufficient funds' } }], 'items');
     const error = await runNode(video, false).catch((reason) => reason);
     assertEqual([error.name, error.message], ['SogniProjectError', 'Insufficient funds'], 'error');
+  });
+
+  /** How long each kind of render may take: with an empty timeout on both networks, then with one of 90 seconds. */
+  async function waits(typeVersion: number): Promise<unknown[]> {
+    const timeouts: unknown[] = [];
+    const original = SogniClientWrapper.prototype.createProject;
+    SogniClientWrapper.prototype.createProject = async (config) => {
+      timeouts.push(config.timeout);
+      return { completed: true } as Awaited<ReturnType<typeof original>>;
+    };
+    try {
+      for (const network of ['fast', 'relaxed']) {
+        await runNode({ ...image, network, additionalFields: {} }, false, typeVersion);
+        await runNode({ ...video, videoNetwork: network, videoAdditionalFields: {} }, false, typeVersion);
+        await runNode({ ...audio, audioNetwork: network, audioAdditionalFields: {} }, false, typeVersion);
+      }
+      const advanced = { advanced: { timeout: 90000 } };
+      await runNode({ ...image, additionalFields: advanced }, false, typeVersion);
+      await runNode({ ...video, videoAdditionalFields: advanced }, false, typeVersion);
+      await runNode({ ...audio, audioAdditionalFields: advanced }, false, typeVersion);
+    } finally {
+      SogniClientWrapper.prototype.createProject = original;
+    }
+    return timeouts;
+  }
+
+  await test('nodes that are already in a workflow wait as long as before', async () => {
+    assertEqual(await waits(1), [60000, 120000, 120000, 600000, 1200000, 1200000, 90000, 90000, 90000], 'timeouts');
+  });
+
+  await test('new nodes wait long enough for slow videos and songs', async () => {
+    // n8n gives a new node the last version in the list.
+    const version = ([] as number[]).concat(new Sogni().description.version).slice(-1)[0];
+    assertEqual(await waits(version), [60000, 1200000, 1200000, 600000, 1200000, 1200000, 90000, 90000, 90000], 'timeouts');
   });
 
   console.log(`\n📊 ${testsPassed} passed, ${testsFailed} failed`);

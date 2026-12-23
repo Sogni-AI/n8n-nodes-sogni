@@ -258,7 +258,7 @@ See [ControlNet Guide](./CONTROLNET_GUIDE.md) for detailed usage instructions.
 | **Width** | number | 1024 | Custom width (256-2048) |
 | **Height** | number | 1024 | Custom height (256-2048) |
 | **Seed** | number | random | Reproducibility seed |
-| **Timeout** | number | 600000 | Max wait time (ms) |
+| **Timeout** | number | auto | Max wait time (ms), see [Timeout Configuration](#6-timeout-configuration) |
 
 ### ControlNet Parameters
 
@@ -321,7 +321,7 @@ canvas in **Output**: 960 × 544 delivers 1920 × 1088 and 1344 × 768 delivers 
 | **Download Videos** | boolean | true | Download as binary data |
 | **Width** | number | 512 | Video width (256-1024) |
 | **Height** | number | 512 | Video height (256-1024) |
-| **Timeout** | number | auto | Max wait time (ms) |
+| **Timeout** | number | auto | Max wait time (ms), see [Timeout Configuration](#6-timeout-configuration) |
 | **Auto Resize Video Assets** | boolean | true | Normalize/resize reference assets for video compatibility |
 
 ### Image Edit Parameters (Qwen)
@@ -348,7 +348,7 @@ canvas in **Output**: 960 × 544 delivers 1920 × 1088 and 1344 × 768 delivers 
 | **Download Images** | boolean | true | Download as binary data |
 | **Output Format** | options | png | `png` or `jpg` |
 | **Token Type** | options | spark | `spark` or `sogni` |
-| **Timeout** | number | auto | Max wait time (ms) |
+| **Timeout** | number | auto | Max wait time (ms), see [Timeout Configuration](#6-timeout-configuration) |
 
 #### Qwen Image Edit Models
 
@@ -523,11 +523,19 @@ Use "Get All Models" operation to see all available models.
 
 ### 6. Timeout Configuration
 
-- **Image - Fast network**: 60,000ms (1 minute) usually enough
-- **Image - Relaxed network**: 600,000ms (10 minutes) recommended
-- **Video - Fast network**: 120,000ms (2 minutes) minimum
-- **Video - Relaxed network**: 1,200,000ms (20 minutes) recommended
-- Adjust based on complexity and model
+If you leave **Timeout (ms)** empty, the node waits:
+
+- **Image - Fast network**: 60,000ms (1 minute), usually enough
+- **Image - Relaxed network**: 600,000ms (10 minutes)
+- **Video and audio**: 1,200,000ms (20 minutes), because many models need several minutes. Nodes that were
+  added with n8n-nodes-sogni 1.9.0 or earlier wait only 120,000ms (2 minutes) on the Fast network. n8n shows
+  them as version 1 in the node's Settings tab. Set a timeout there.
+
+A render that takes longer is not cancelled. It finishes on Sogni and is charged, and the result
+appears under Recent Projects at [app.sogni.ai](https://app.sogni.ai). The error's description gives
+its project ID, and with **On Error: Continue** the item has it in `message`. Running the node again
+starts and charges a new render. n8n's **Retry On Fail** does that too, so set a timeout that is long
+enough for your model before you turn it on.
 
 ### 7. Video Generation Tips
 
@@ -573,8 +581,9 @@ from [dashboard.sogni.ai](https://dashboard.sogni.ai).
 ### Workflow Times Out
 
 **Solution**:
+- Look under Recent Projects at [app.sogni.ai](https://app.sogni.ai) before you run it again: the render continues and is charged
+- Increase timeout in Additional Fields, and n8n's own execution timeout if it is shorter
 - Use relaxed network for slower but more reliable generation
-- Increase timeout in Additional Fields
 - Split large batches into smaller chunks
 
 ### Images Not Downloaded

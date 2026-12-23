@@ -291,7 +291,9 @@ export class Sogni implements INodeType {
     name: 'sogni',
     icon: 'file:sogni.svg',
     group: ['transform'],
-    version: 1,
+    // 1.1: an empty Timeout means 20 minutes for video and audio on Fast too. n8n keeps the version of
+    // nodes that are already in a workflow, so those still wait 2 minutes.
+    version: [1, 1.1],
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description: 'Generate AI images, videos, and LLM responses using Sogni AI Supernet',
     defaults: {
@@ -927,8 +929,7 @@ export class Sogni implements INodeType {
           },
         ],
         default: 'fast',
-        description:
-          'Network type to use. If timeout is left empty, this will imply 120s (fast) or 1200s (relaxed) for video.',
+        description: 'Network type to use',
       },
 
       // ===== Video Cost Estimate Parameters =====
@@ -1596,7 +1597,8 @@ export class Sogni implements INodeType {
                 name: 'timeout',
                 type: 'number',
                 default: undefined,
-                description: 'Max wait time in milliseconds. Leave empty for network-based defaults.',
+                description:
+                  'Max wait time in milliseconds. Leave empty for 1,200,000 (20 minutes); on Fast, version 1 of this node waits 120,000 (2 minutes). A render that takes longer is not cancelled: it finishes and is charged.',
                 typeOptions: { minValue: 1000, maxValue: 3600000 },
               },
               {
@@ -1684,8 +1686,7 @@ export class Sogni implements INodeType {
           },
         ],
         default: 'fast',
-        description:
-          'Network type to use. If timeout is left empty, this will imply 120s (fast) or 1200s (relaxed) for audio.',
+        description: 'Network type to use',
       },
       {
         displayName: 'Duration (Seconds)',
@@ -1971,7 +1972,8 @@ export class Sogni implements INodeType {
                 name: 'timeout',
                 type: 'number',
                 default: undefined,
-                description: 'Max wait time in milliseconds. Leave empty for network-based defaults.',
+                description:
+                  'Max wait time in milliseconds. Leave empty for 1,200,000 (20 minutes); on Fast, version 1 of this node waits 120,000 (2 minutes). A render that takes longer is not cancelled: it finishes and is charged.',
                 typeOptions: { minValue: 1000, maxValue: 3600000 },
               },
             ],
@@ -3297,9 +3299,9 @@ export class Sogni implements INodeType {
             const resolvedTimeoutMs =
               typeof timeoutInput === 'number' && !Number.isNaN(timeoutInput)
                 ? timeoutInput
-                : videoNetwork === 'fast'
-                ? 120_000 // 2 minutes for fast video
-                : 1200_000; // 20 minutes for relaxed video
+                : videoNetwork === 'fast' && this.getNode().typeVersion < 1.1
+                ? 120_000 // 2 minutes for fast video in version 1
+                : 1200_000; // 20 minutes
 
             // Build video project config
             const videoProjectConfig: any = {
@@ -3765,7 +3767,7 @@ export class Sogni implements INodeType {
             const resolvedTimeoutMs =
               typeof explicitTimeout === 'number' && !Number.isNaN(explicitTimeout)
                 ? explicitTimeout
-                : audioNetwork === 'relaxed'
+                : audioNetwork === 'relaxed' || this.getNode().typeVersion >= 1.1
                   ? 1200000
                   : 120000;
 
