@@ -12,6 +12,7 @@ import { randomUUID } from 'crypto';
 
 import {
   SogniClientWrapper,
+  SogniTimeoutError,
   ControlNetName,
   VideoControlNetName,
 } from '@sogni-ai/sogni-intelligence-client';
@@ -273,6 +274,15 @@ function parseJsonParameter<T>(raw: string, label: string): T {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${label} must be valid JSON: ${message}`);
   }
+}
+
+/**
+ * What to add to the error of a render that takes longer than the node waits. Sogni does not cancel such a
+ * render, so whoever built the workflow needs its project ID, and has to know that another try is another render.
+ */
+function renderTimeoutAdvice(error: unknown): string | undefined {
+  if (!(error instanceof SogniTimeoutError) || !error.projectId) return undefined;
+  return `The render continues and is charged when it finishes (project ${error.projectId}). The result appears under Recent Projects at https://app.sogni.ai. Running this node again, also through Retry On Fail, starts and charges a new render. For slow models, set a longer Timeout (ms) under Advanced.`;
 }
 
 export class Sogni implements INodeType {
@@ -4060,15 +4070,20 @@ export class Sogni implements INodeType {
             });
           }
         } catch (error) {
+          const advice = renderTimeoutAdvice(error);
           if (this.continueOnFail()) {
             returnData.push({
               json: {
                 error: error instanceof Error ? error.message : 'Unknown error',
+                // n8n takes an item with any field besides `error` and `message` for a success.
+                ...(advice && { message: advice }),
               },
             });
             continue;
           }
-          throw error;
+          throw advice
+            ? new NodeOperationError(this.getNode(), error as Error, { itemIndex: i, description: advice })
+            : error;
         }
       }
 
