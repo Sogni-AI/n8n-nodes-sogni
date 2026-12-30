@@ -692,6 +692,34 @@ async function runTests() {
     if (!popularOp) throw new Error('getPopular operation not found for model resource');
   })();
 
+  // Test 58: Video additional fields document both Singularity V3 and Prism for filter-off R2V
+  await test('Should expose disableNSFWFilter (default false) and MiniMax H3 frame bounds for Singularity V3 and Prism', () => {
+    const node = new Sogni();
+    const videoAdditional = node.description.properties.find(
+      p => p.name === 'videoAdditionalFields',
+    );
+    if (!videoAdditional || !(videoAdditional as any).options) {
+      throw new Error('videoAdditionalFields not found');
+    }
+    const groups = (videoAdditional as any).options as any[];
+    const videoSettings = groups.find(g => g.name === 'videoSettings');
+    const advanced = groups.find(g => g.name === 'advanced');
+    const frames = videoSettings?.values?.find((v: any) => v.name === 'frames');
+    const disableNSFWFilter = advanced?.values?.find((v: any) => v.name === 'disableNSFWFilter');
+    if (!frames || frames.typeOptions?.maxValue !== 362) {
+      throw new Error('videoSettings.frames should allow up to 362 frames');
+    }
+    if (!String(frames.description).includes('Singularity V3') || !String(frames.description).includes('Prism')) {
+      throw new Error(`videoSettings.frames description should mention Singularity V3 and Prism, got: ${frames.description}`);
+    }
+    if (!disableNSFWFilter || disableNSFWFilter.default !== false) {
+      throw new Error('advanced.disableNSFWFilter should exist and default to false');
+    }
+    if (!String(disableNSFWFilter.description).includes('Singularity V3') || !String(disableNSFWFilter.description).includes('Prism')) {
+      throw new Error(`advanced.disableNSFWFilter description should mention Singularity V3 and Prism, got: ${disableNSFWFilter.description}`);
+    }
+  })();
+
   // Summary
   console.log('\n' + '='.repeat(50));
   console.log(`✅ Tests passed: ${testsPassed}`);

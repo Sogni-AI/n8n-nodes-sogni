@@ -1,4 +1,5 @@
 import {
+  getMinimaxH3FilterOffModelLabel,
   isLtxVideoModelId,
   isVideoModelCandidate,
   normalizeRequestedVideoFrames,
@@ -78,11 +79,44 @@ test('Should leave non-LTX frame counts unchanged', () => {
   }
 });
 
-test('Prism IDs are discoverable and use the MiniMax frame grid', () => {
-  for (const id of ['minimax-h3-prism-int8_r2v', 'minimax-h3-prism-int8_r2v_2stage']) {
+test('Singularity V3 and Prism IDs are discoverable and use the MiniMax frame grid', () => {
+  for (const id of [
+    'minimax-h3-singularity-v3-int8_r2v',
+    'minimax-h3-singularity-v3-int8_r2v_2stage',
+    'minimax-h3-r2v-singularity-v3',
+    'minimax-h3-r2v-singularity-v3-2stage',
+    'minimax-h3-prism-int8_r2v',
+    'minimax-h3-prism-int8_r2v_2stage',
+    'minimax-h3-r2v-prism',
+    'minimax-h3-r2v-prism-2stage',
+  ]) {
     if (!isVideoModelCandidate({ id })) throw new Error(`Missing video model ${id}`);
     if (normalizeRequestedVideoFrames(id, 30) !== 124 || normalizeRequestedVideoFrames(id, 192) !== 192) {
       throw new Error(`Incorrect frame normalization for ${id}`);
+    }
+  }
+});
+
+test('Filter-off MiniMax H3 labels distinguish Singularity V3 from original Prism', () => {
+  for (const id of [
+    'minimax-h3-singularity-v3-int8_r2v',
+    'minimax-h3-singularity-v3-int8_r2v_2stage',
+    'minimax-h3-r2v-singularity-v3',
+    'minimax-h3-r2v-singularity-v3-2stage',
+  ]) {
+    if (getMinimaxH3FilterOffModelLabel(id) !== 'MiniMax H3 Singularity V3') {
+      throw new Error(`Expected Singularity V3 label for ${id}`);
+    }
+  }
+
+  for (const id of [
+    'minimax-h3-prism-int8_r2v',
+    'minimax-h3-prism-int8_r2v_2stage',
+    'minimax-h3-r2v-prism',
+    'minimax-h3-r2v-prism-2stage',
+  ]) {
+    if (getMinimaxH3FilterOffModelLabel(id) !== 'MiniMax H3 Prism') {
+      throw new Error(`Expected Prism label for ${id}`);
     }
   }
 });

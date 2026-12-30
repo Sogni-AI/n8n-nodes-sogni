@@ -274,10 +274,10 @@ See [ControlNet Guide](./CONTROLNET_GUIDE.md) for detailed usage instructions.
 
 ### Video Generation Parameters
 
-Select MiniMax H3 Singularity V3 (formerly Prism) or Singularity V3 Two-Stage in the model field for Reference to Video.
+Select MiniMax H3 Singularity V3 (`minimax-h3-singularity-v3-int8_r2v` / `_2stage`) or original MiniMax H3 Prism (`minimax-h3-prism-int8_r2v` / `_2stage`) in the model field for filter-off Reference to Video.
 In **Workflow Inputs**, supply at least one reference image or video binary property.
 In **Advanced**, explicitly enable **Disable Sensitive Content Filter** for the request.
-Singularity V3 uses 24 fps, 8 steps and guidance 1. For the two-stage model, enter the input
+Both Singularity V3 and Prism use 24 fps, 8 steps and guidance 1. For the two-stage models, enter the input
 canvas in **Output**: 960 × 544 delivers 1920 × 1088 and 1344 × 768 delivers 2688 × 1536.
 
 #### Required Parameters

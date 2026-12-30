@@ -1,6 +1,7 @@
 import {
   calculateVideoFrames,
-  isMinimaxH3PrismModelId,
+  isMinimaxH3FilterOffModelId,
+  isMinimaxH3SingularityV3ModelId,
 } from '@sogni-ai/sogni-intelligence-client/media';
 
 export interface VideoModelLike {
@@ -27,11 +28,17 @@ export function isLtxVideoModelId(modelId?: string): boolean {
   return LTX_VIDEO_PREFIXES.some((prefix) => normalizedModelId.startsWith(prefix));
 }
 
+export function getMinimaxH3FilterOffModelLabel(modelId?: string): string {
+  return isMinimaxH3SingularityV3ModelId(modelId)
+    ? 'MiniMax H3 Singularity V3'
+    : 'MiniMax H3 Prism';
+}
+
 export function isVideoModelCandidate(model: VideoModelLike): boolean {
   const id = normalizeModelText(model.id);
   const haystack = `${id} ${normalizeModelText(model.name)} ${normalizeModelText(model.description)}`;
 
-  if (isWanVideoModelId(id) || isLtxVideoModelId(id) || isMinimaxH3PrismModelId(id)) {
+  if (isWanVideoModelId(id) || isLtxVideoModelId(id) || isMinimaxH3FilterOffModelId(id)) {
     return true;
   }
 
@@ -39,7 +46,7 @@ export function isVideoModelCandidate(model: VideoModelLike): boolean {
 }
 
 export function normalizeRequestedVideoFrames(modelId: string, requestedFrames: number): number {
-  if (Number.isFinite(requestedFrames) && isMinimaxH3PrismModelId(modelId)) {
+  if (Number.isFinite(requestedFrames) && isMinimaxH3FilterOffModelId(modelId)) {
     return calculateVideoFrames(requestedFrames / 24, 'minimax-h3-r2v');
   }
   if (!Number.isFinite(requestedFrames) || !isLtxVideoModelId(modelId)) {

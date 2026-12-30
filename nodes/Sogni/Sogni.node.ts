@@ -17,10 +17,11 @@ import {
 } from '@sogni-ai/sogni-intelligence-client';
 import { SOGNI_HOSTED_TOOLS_MANIFEST } from '@sogni-ai/sogni-intelligence-client/openai-tools';
 import {
+  getMinimaxH3FilterOffModelLabel,
   isVideoModelCandidate,
   normalizeRequestedVideoFrames,
 } from './videoModelUtils';
-import { isMinimaxH3PrismModelId } from '@sogni-ai/sogni-intelligence-client/media';
+import { isMinimaxH3FilterOffModelId } from '@sogni-ai/sogni-intelligence-client/media';
 import { waitForCreativeWorkflow } from './creativeWorkflowWait';
 import { SogniCredentialData, buildSogniCredentialAuthConfig } from './sogniCredentialAuth';
 
@@ -1316,7 +1317,7 @@ export class Sogni implements INodeType {
                 type: 'number',
                 default: 30,
                 description:
-                  'Number of frames in the video. LTX-2 uses 8n+1. MiniMax H3 Singularity V3 uses 124+17n, up to 362.',
+                  'Number of frames in the video. LTX-2 uses 8n+1. MiniMax H3 Singularity V3 and Prism use 124+17n, up to 362.',
                 typeOptions: { minValue: 10, maxValue: 362 },
               },
               {
@@ -1602,7 +1603,8 @@ export class Sogni implements INodeType {
                 name: 'disableNSFWFilter',
                 type: 'boolean',
                 default: false,
-                description: 'Whether to disable the Sensitive Content Filter for a MiniMax H3 Singularity V3 request',
+                description:
+                  'Whether to disable the Sensitive Content Filter for a MiniMax H3 Singularity V3 or Prism request',
               },
             ],
           },
@@ -3161,10 +3163,14 @@ export class Sogni implements INodeType {
             const videoWorkflow = (videoAdditional.workflowControls as any) || {};
             const videoOutput = (videoAdditional.output as any) || {};
             const videoAdvanced = (videoAdditional.advanced as any) || {};
-            const prism = isMinimaxH3PrismModelId(videoModelId);
-            const disableNSFWFilter = prism && videoAdvanced.disableNSFWFilter === true;
-            if (prism && !disableNSFWFilter) {
-              throw new NodeOperationError(this.getNode(), 'MiniMax H3 Singularity V3 requires the Sensitive Content Filter to be off.', { itemIndex: i });
+            const filterOffModel = isMinimaxH3FilterOffModelId(videoModelId);
+            const disableNSFWFilter = filterOffModel && videoAdvanced.disableNSFWFilter === true;
+            if (filterOffModel && !disableNSFWFilter) {
+              throw new NodeOperationError(
+                this.getNode(),
+                `${getMinimaxH3FilterOffModelLabel(videoModelId)} requires the Sensitive Content Filter to be off.`,
+                { itemIndex: i },
+              );
             }
 
             // Extract video parameters
@@ -3173,9 +3179,9 @@ export class Sogni implements INodeType {
             const numberOfMedia = videoSettings.numberOfMedia ?? 1;
             const requestedFrames = videoSettings.frames ?? 30;
             const duration = videoSettings.duration;
-            const fps = prism ? 24 : (videoSettings.fps ?? 30);
-            const steps = prism ? 8 : (videoSettings.steps ?? 20);
-            const guidance = prism ? 1 : (videoSettings.guidance ?? 7.5);
+            const fps = filterOffModel ? 24 : (videoSettings.fps ?? 30);
+            const steps = filterOffModel ? 8 : (videoSettings.steps ?? 20);
+            const guidance = filterOffModel ? 1 : (videoSettings.guidance ?? 7.5);
             const shift = videoSettings.shift;
             const teacacheThreshold = videoSettings.teacacheThreshold;
             const sampler = videoSettings.sampler;
@@ -3183,7 +3189,7 @@ export class Sogni implements INodeType {
             const seed = videoSettings.seed;
             const frames = normalizeRequestedVideoFrames(
               videoModelId,
-              prism && duration != null ? duration * fps : requestedFrames,
+              filterOffModel && duration != null ? duration * fps : requestedFrames,
             );
 
             const downloadVideos = videoOutput.downloadVideos ?? true;
@@ -3475,14 +3481,14 @@ export class Sogni implements INodeType {
               | undefined;
             const numberOfMedia = this.getNodeParameter('videoEstimateNumberOfMedia', i) as number;
             const tokenType = this.getNodeParameter('videoEstimateTokenType', i) as 'spark' | 'sogni';
-            const prism = isMinimaxH3PrismModelId(modelId);
+            const filterOffModel = isMinimaxH3FilterOffModelId(modelId);
 
             const estimateParams: any = {
               modelId,
               width,
               height,
-              fps: prism ? 24 : fps,
-              steps: prism ? 8 : steps,
+              fps: filterOffModel ? 24 : fps,
+              steps: filterOffModel ? 8 : steps,
               duration,
               numberOfMedia,
               tokenType,
@@ -3490,7 +3496,7 @@ export class Sogni implements INodeType {
 
             if (typeof framesInput === 'number' && !Number.isNaN(framesInput) && framesInput > 0) {
               estimateParams.frames = normalizeRequestedVideoFrames(modelId, framesInput);
-            } else if (prism) {
+            } else if (filterOffModel) {
               estimateParams.frames = normalizeRequestedVideoFrames(modelId, duration * 24);
             }
 
