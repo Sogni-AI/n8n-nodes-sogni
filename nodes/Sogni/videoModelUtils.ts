@@ -4,7 +4,10 @@ import {
   isMinimaxH3SingularityV3ModelId,
 } from '@sogni-ai/sogni-intelligence-client/media';
 
+import { PIXVERSE } from './pixverse';
+
 export interface VideoModelLike {
+  media?: string;
   id?: string;
   name?: string;
   description?: string;
@@ -35,7 +38,9 @@ export function getMinimaxH3FilterOffModelLabel(modelId?: string): string {
 }
 
 export function isVideoModelCandidate(model: VideoModelLike): boolean {
+  if (model.media !== undefined) return model.media === 'video';
   const id = normalizeModelText(model.id);
+  if (id === PIXVERSE) return true;
   const haystack = `${id} ${normalizeModelText(model.name)} ${normalizeModelText(model.description)}`;
 
   if (isWanVideoModelId(id) || isLtxVideoModelId(id) || isMinimaxH3FilterOffModelId(id)) {
