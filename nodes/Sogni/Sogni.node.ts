@@ -11,6 +11,7 @@ import {
 import { randomUUID } from 'crypto';
 
 import {
+  SogniClient,
   SogniClientWrapper,
   ControlNetName,
   VideoControlNetName,
@@ -22,6 +23,7 @@ import {
   normalizeRequestedVideoFrames,
 } from './videoModelUtils';
 import { isMinimaxH3FilterOffModelId } from '@sogni-ai/sogni-intelligence-client/media';
+import { PIXVERSE, pixverseFields, pixverseSettings } from './pixverse';
 import { waitForCreativeWorkflow } from './creativeWorkflowWait';
 import { SogniCredentialData, buildSogniCredentialAuthConfig } from './sogniCredentialAuth';
 
@@ -273,6 +275,35 @@ function parseJsonParameter<T>(raw: string, label: string): T {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${label} must be valid JSON: ${message}`);
+  }
+}
+
+async function downloadVideoResults(
+  ctx: IExecuteFunctions,
+  videoOutputData: INodeExecutionData,
+  videoUrls: string[],
+  videoProjectId: string | undefined,
+  outputFormat: string,
+) {
+  for (const [vidIndex, videoUrl] of videoUrls.entries()) {
+    try {
+      const resp = await fetch(videoUrl);
+      if (!resp.ok) {
+        throw new Error(`Failed to download video: ${resp.status} ${resp.statusText}`);
+      }
+      const filename = parseContentDispositionFilename(resp.headers.get('content-disposition') ?? undefined)
+        || `${videoProjectId ?? 'sogni_video'}_${vidIndex}.${outputFormat}`;
+      const binaryPropertyName = vidIndex === 0 ? 'video' : `video_${vidIndex}`;
+      videoOutputData.binary![binaryPropertyName] = await ctx.helpers.prepareBinaryData(
+        Buffer.from(await resp.arrayBuffer()),
+        filename,
+        resp.headers.get('content-type') || `video/${outputFormat}`,
+      );
+    } catch (downloadError) {
+      // If download fails, still include the URL
+      // eslint-disable-next-line no-console
+      console.error(`Failed to download video ${vidIndex}:`, downloadError);
+    }
   }
 }
 
@@ -892,6 +923,7 @@ export class Sogni implements INodeType {
         required: true,
         displayOptions: {
           show: { resource: ['video'], operation: ['generate'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         default: '',
         typeOptions: { rows: 4 },
@@ -904,6 +936,7 @@ export class Sogni implements INodeType {
         type: 'options',
         displayOptions: {
           show: { resource: ['video'], operation: ['generate'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         options: [
           {
@@ -922,6 +955,8 @@ export class Sogni implements INodeType {
           'Network type to use. If timeout is left empty, this will imply 120s (fast) or 1200s (relaxed) for video.',
       },
 
+      ...pixverseFields,
+
       // ===== Video Cost Estimate Parameters =====
       {
         displayName: 'Width',
@@ -930,6 +965,7 @@ export class Sogni implements INodeType {
         default: 512,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'Estimated output width in pixels (video engines typically require multiples of 16)',
         typeOptions: { minValue: 480, maxValue: 1536 },
@@ -941,6 +977,7 @@ export class Sogni implements INodeType {
         default: 512,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'Estimated output height in pixels (video engines typically require multiples of 16)',
         typeOptions: { minValue: 480, maxValue: 1536 },
@@ -952,6 +989,7 @@ export class Sogni implements INodeType {
         default: 16,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'Frames per second used for estimation',
         typeOptions: { minValue: 1, maxValue: 60 },
@@ -963,6 +1001,7 @@ export class Sogni implements INodeType {
         default: 4,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'Inference steps used for estimation',
         typeOptions: { minValue: 1, maxValue: 100 },
@@ -974,6 +1013,7 @@ export class Sogni implements INodeType {
         default: 5,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'Estimated duration in seconds',
         typeOptions: { minValue: 1, maxValue: 10 },
@@ -985,6 +1025,7 @@ export class Sogni implements INodeType {
         default: undefined as unknown as number,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'Optional explicit frame count; if set, this is sent along with duration',
         typeOptions: { minValue: 1, maxValue: 300 },
@@ -996,6 +1037,7 @@ export class Sogni implements INodeType {
         default: 1,
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         description: 'How many videos to estimate',
         typeOptions: { minValue: 1, maxValue: 10 },
@@ -1007,6 +1049,7 @@ export class Sogni implements INodeType {
         default: 'spark',
         displayOptions: {
           show: { resource: ['video'], operation: ['estimateCost'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         options: [
           { name: 'Spark', value: 'spark' },
@@ -1280,6 +1323,7 @@ export class Sogni implements INodeType {
         default: {},
         displayOptions: {
           show: { resource: ['video'], operation: ['generate'] },
+          hide: { videoModelId: [PIXVERSE] },
         },
         options: [
           {
@@ -2426,7 +2470,7 @@ export class Sogni implements INodeType {
             limit: 100,
           } as any);
 
-          // Filter for video models. Include explicit video families (WAN/LTX) plus keyword fallback.
+          // Use the SDK media type when present, retaining legacy catalog support.
           const videoModels = (models as any[]).filter((model: any) => isVideoModelCandidate(model));
 
           const options: INodePropertyOptions[] = videoModels.map((model: any) => {
@@ -2752,8 +2796,9 @@ export class Sogni implements INodeType {
       }`,
     );
 
-    // Create Sogni client (reuse single connection across all input items)
-    const client = createSogniClient(credentials, appId);
+    // Open each client only on first use. Mixed-model batches need distinct socket IDs.
+    let wrapper: SogniClientWrapper | undefined;
+    let pixverse: SogniClient | undefined;
 
     try {
       for (let i = 0; i < items.length; i++) {
@@ -2761,6 +2806,42 @@ export class Sogni implements INodeType {
           const resource = this.getNodeParameter('resource', i) as string;
           const operation = this.getNodeParameter('operation', i) as string;
 
+          const videoModelId = resource === 'video' ? this.getNodeParameter('videoModelId', i) as string : '';
+          if (videoModelId === PIXVERSE) {
+            const settings = pixverseSettings(this, i);
+            if (!pixverse) {
+              const auth = buildSogniCredentialAuthConfig(credentials);
+              const sdk = await SogniClient.createInstance({
+                appId: wrapper ? generateUniqueAppId('n8n-pixverse') : appId,
+                appSource: SOGNI_N8N_APP_SOURCE,
+                network: 'fast',
+                ...('apiKey' in auth ? auth : { authType: 'token' }),
+              });
+              try {
+                if ('username' in auth) await sdk.account.login(auth.username, auth.password);
+                await sdk.projects.waitForModels();
+                pixverse = sdk;
+              } catch (error) {
+                sdk.dispose();
+                throw error;
+              }
+            }
+            if (operation === 'estimateCost') {
+              const estimate = await pixverse.projects.estimateVideoCost(settings.estimate);
+              returnData.push({ json: { modelId: PIXVERSE, parameters: settings.estimate, estimate } });
+            } else if (operation === 'generate') {
+              const json = await settings.render(pixverse);
+              const output = { json, binary: {} };
+              if (this.getNodeParameter('pixverseDownloadVideos', i, true)) {
+                await downloadVideoResults(this, output, json.videoUrls, json.projectId, 'mp4');
+              }
+              returnData.push(output);
+            } else throw new Error('Unsupported PixVerse operation.');
+            continue;
+          }
+
+          wrapper ??= createSogniClient(credentials, pixverse ? generateUniqueAppId('n8n-sogni') : appId);
+          const client = wrapper;
           if (resource === 'image' && operation === 'generate') {
             // Image Generation
             const modelId = this.getNodeParameter('modelId', i) as string;
@@ -3152,7 +3233,6 @@ export class Sogni implements INodeType {
             returnData.push(editOutputData);
           } else if (resource === 'video' && operation === 'generate') {
             // Video Generation
-            const videoModelId = this.getNodeParameter('videoModelId', i) as string;
             const videoPositivePrompt = this.getNodeParameter('videoPositivePrompt', i) as string;
             const videoNetwork = this.getNodeParameter('videoNetwork', i) as 'fast' | 'relaxed';
 
@@ -3423,54 +3503,13 @@ export class Sogni implements INodeType {
               binary: {},
             };
 
-            // Download videos using native fetch
-            if (downloadVideos !== false && vr.videoUrls && vr.videoUrls.length > 0) {
-              for (let vidIndex = 0; vidIndex < vr.videoUrls.length; vidIndex++) {
-                const videoUrl = vr.videoUrls[vidIndex];
-
-                try {
-                  let headers: Record<string, string> = {};
-
-                  const resp = await fetch(videoUrl);
-                  if (!resp.ok) {
-                    throw new Error(`Failed to download video: ${resp.status} ${resp.statusText}`);
-                  }
-                  const arrayBuffer = await resp.arrayBuffer();
-                  const bodyBuffer = Buffer.from(arrayBuffer);
-
-                  // normalize fetch headers
-                  headers = {};
-                  resp.headers.forEach((v, k) => {
-                    headers[k.toLowerCase()] = v;
-                  });
-
-                  const headerCt = headers['content-type'] || (headers as any)['Content-Type'];
-                  const mimeType = headerCt || `video/${outputFormat}`;
-                  const headerCd =
-                    headers['content-disposition'] || (headers as any)['Content-Disposition'];
-                  const cdFilename = parseContentDispositionFilename(headerCd);
-
-                  const defaultNameBase = (videoProjectId ?? 'sogni_video') + `_${vidIndex}`;
-                  const filename = cdFilename || `${defaultNameBase}.${outputFormat}`;
-
-                  const binaryPropertyName = vidIndex === 0 ? 'video' : `video_${vidIndex}`;
-
-                  videoOutputData.binary![binaryPropertyName] = await this.helpers.prepareBinaryData(
-                    bodyBuffer,
-                    filename,
-                    mimeType,
-                  );
-                } catch (downloadError) {
-                  // If download fails, still include the URL
-                  // eslint-disable-next-line no-console
-                  console.error(`Failed to download video ${vidIndex}:`, downloadError);
-                }
-              }
+            if (downloadVideos !== false && vr.videoUrls?.length) {
+              await downloadVideoResults(this, videoOutputData, vr.videoUrls, videoProjectId, outputFormat);
             }
 
             returnData.push(videoOutputData);
           } else if (resource === 'video' && operation === 'estimateCost') {
-            const modelId = this.getNodeParameter('videoModelId', i) as string;
+            const modelId = videoModelId;
             const width = this.getNodeParameter('videoEstimateWidth', i) as number;
             const height = this.getNodeParameter('videoEstimateHeight', i) as number;
             const fps = this.getNodeParameter('videoEstimateFps', i) as number;
@@ -4081,7 +4120,8 @@ export class Sogni implements INodeType {
       return [returnData];
     } finally {
       // Always disconnect (best-effort; includes hard-close fallback)
-      await safeDisconnect(client, { label: 'execute', appId, timeoutMs: 5000 });
+      pixverse?.dispose();
+      await safeDisconnect(wrapper, { label: 'execute', appId, timeoutMs: 5000 });
     }
   }
 }
